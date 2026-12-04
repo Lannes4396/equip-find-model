@@ -1,0 +1,97 @@
+# 分类（classify）配置 —— 度量学习：格子 → 512 维嵌入，余弦检索
+#
+#   python src/classify/train.py
+#   $env:WSGRE_CONFIG = "configs/exp_a.yaml"   # 换一份配置（不用 --config，见 src/classify/config.py）
+#
+# 输出目录见 train.out（默认 train/classify/）：best.pt / last.pt / metrics.jsonl / untrained.json
+
+# ---- 运行环境 ----
+device: auto              # auto / cuda:0 / xpu / mps / cpu；不可用时按 auto 顺序回退
+
+# ---- 模型 ----
+model:
+  # 训练起点：pretrained = 官方预训练权重（缺失自动下载）/ random = 按 seed 随机初始化
+  #           last = 接着 <train.out>/last.pt / 其它值 = 续训该 ckpt 路径
+  init: pretrained
+  # 骨干：任意 timm 模型名；非 512 维的会自动接一层 Linear(dim→512)，输出始终是 [N,512]。
+  arch: mobilenetv4_conv_small
+  head_norm: true         # 投影层前先做 LayerNorm（防嵌入塌陷）
+
+# ---- 数据 ----
+data:
+  bg_mode: rarity         # 背景底图：rarity = 按稀有度固定，random = 随机
+  use_split: false        # true = 按 split.json 留出验证类；false = 全部类都训练
+  icon_size: both         # 图标源：small = 131px 解包图，large = 512px 下载图；both = 一对视图各取一套
+  icon_scale_min: 98      # 图标在格子上的绘制边长区间（px，格子 126）
+  icon_scale_max: 135
+  icon_scale_lib: 120     # 建库图标边长（px，格子 126），必须固定
+  p_ui_overlay: 0.2       # 图标上叠一层详情UI的概率（data/scene/<场景>/overlay.png）
+  size: 256               # 模型输入边长
+  src_min: 15             # 格子在页面上的目标边长区间（px）
+  src_max: 100
+  native_min: 20          # 原生渲染尺寸区间
+  native_max: 60
+  upsample_p: 0.5         # 缩放两次的概率
+  clean_p: 0.15           # 清晰图像比例（只缩放、不退化）
+  clean_min: 20           # 清晰图像的目标尺度下界
+
+# ---- 数据增强（尺度之外）----
+aug:
+  p_moire: 0.55           # 摩尔纹：非整数倍率降采样产生的混叠
+  moire_f_min: 0.60
+  moire_f_max: 0.95
+  p_line_overlay: 0.50    # 叠加干扰线：出现概率与条数
+  line_overlay_min: 1
+  line_overlay_max: 4
+  p_jpeg: 0.95            # JPEG 重压缩
+  jpeg_passes_min: 2
+  jpeg_passes_max: 4
+  jpeg_q_min: 55
+  jpeg_q_max: 90
+  p_reframe: 1.0          # 边框：模拟框不准确；0 = 输入永远是"正好一个装备格"
+  pad_max: 0.3            # 画布每边白边上限（裁之前）
+  crop_min: 0.9           # 裁出来的正方形边长占画布短边的下限
+  shift_max: 0.02         # 裁的时候中心偏移
+  page_white: 243         # 框外底色
+
+# ---- 训练 ----
+train:
+  out: train/classify     # 输出目录
+  epochs: 40
+  steps: 40               # 每 epoch 的 step 数
+  batch: 32               # 每步取多少种类别的图（每类 2 个视图 → 64 张/步）
+  lr: 5.0e-4              # 投影层学习率
+  trunk_lr: 5.0e-4        # 骨干学习率
+  sched: cosine           # none = 固定 lr；cosine = 按 epoch 退火到 lr × lrf
+  lrf: 0.05               # 余弦退火的终点倍率
+  weight_decay: 1.0e-4
+  clip_grad: 1.0          # 梯度范数裁剪，0 = 不裁
+  seed: 381               # 随机初始化用的种子（init: random 时生效）
+  # ---- 以下只对度量学习有意义 ----
+  arc_margin: 0.2         # ArcFace margin
+  arc_scale: 30.0         # ArcFace 尺度 s
+  supcon_w: 0.5           # SupCon 权重
+  supcon_tau: 0.07        # SupCon 温度 τ
+  unfreeze: all           # none = 骨干全冻 / all = 全开（timm 骨干没有 stage 分组）
+  freeze_bn: false        # 是否冻结 BN 统计量
+  ema_decay: 0.999        # 参数滑动平均，验证与导出都用平均后的权重；0 = 关闭
+  bn_calib: false         # 验证前在部署域重估 BN 统计量
+
+# ---- 验证 ----
+eval:
+  split: val
+  seed: 381
+  every: 10               # 训练中每 N 个 epoch 在验证集上评一次，0 = 关闭
+  limit: 0                # 只评前 N 类（调试用），0 = 全量
+
+# ---- 训练期真实数据测试 ----
+# 训练中额外跑一遍真实测试集；没有标注就跳过。
+real_eval:
+  enable: true
+  testset: data/test      # 网页导出的测试集，标注在 <testset>/cells_gt.json
+  every: 0                # 每 N 个 epoch 跑一次；0 = 跟随 eval.every
+
+# ---- 导出 ----
+export:
+  opset: 17
+  out: out                # 输出目录（README：scripts/export.py --output out）

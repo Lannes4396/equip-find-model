@@ -1,0 +1,77 @@
+# 目标检测配置 —— YOLO26（默认 yolo26n，model.name 可换 yolo26s）
+#
+#   python src/detect/train.py                 # 用本文件
+#   python src/detect/train.py --epochs 20     # 命令行临时覆盖任意一项
+#
+# 输出目录见 train.out（默认 train/detect/）：best.pt / last.pt / train.log / real_eval.jsonl
+
+# ---- 运行环境 ----
+device: auto              # auto / cuda:0 / xpu / mps / cpu；不可用时按 auto 顺序回退
+# XPU 补丁：ultralytics 的损失、正负样本分配与验证代码里有几处索引写法在 torch 2.15.0 + Intel XPU 上崩溃，
+# 只能运行时替换成等价写法。在其他 torch 版本上请自行测试，确认不再需要就设 false。仅 device=xpu 时生效。
+xpu_patch: true
+
+# ---- 模型 ----
+model:
+  name: yolo26n           # 网络型号：yolo26n / yolo26s（决定 third_party/weights/<name>.pt 与 <name>.yaml）
+  # 训练起点：pretrained = 官方预训练权重（缺失自动下载）/ random = 按 seed 随机初始化
+  #           last = 接着 <train.out>/last.pt / 其它值 = 续训该 ckpt 路径
+  init: pretrained
+  imgsz: 640              # 固定 640：切块、推理、导出共用
+  box: 7.5                # 损失增益（ultralytics 默认值）
+  cls: 0.5
+  dfl: 1.5
+
+# ---- 数据 ----
+# 每 step 现场渲染，没有现成数据集；每 epoch 的 step 数见 train.steps
+data:
+  # 渲染分辨率：页宽 = 2340 × k，格子边长 = 76k~150k px
+  render_scale_min: 0.5   # 0.5~2.0 => 页宽 1170~4680，格子 38~300 px
+  render_scale_max: 2.0
+  # 退化：多轮"转发/转存"的缩小与压缩
+  native_ratio: 0.25       # 零退化页占比：不缩放、不压缩
+  degrade_rounds_min: 1   # 其余页的退化次数（缩放 + JPEG）
+  degrade_rounds_max: 3
+  degrade_shrink: 0.35    # 单轮最多缩到 0.65；3 轮最坏 0.27 倍
+  degrade_q_min: 62       # 每轮 JPEG 质量区间
+  degrade_q_max: 92
+  p_empty_page: 0.08      # 非场景页里一个真装备格都不画的比例（只剩空槽/非装备槽）
+  neg_slot_p: 0.15        # 格子画成非装备格（斜线/加号）的比例；三种格子都记 cls 0，内容由分类判断
+  scene_p: 0.9            # 每页走真实界面（data/scene/<场景>/）的概率；剩下的 0.1 走随机背景页（泛化用）
+  scene_names: []         # 空 = 启用 data/scene 下全部场景
+
+# ---- 训练 ----
+train:
+  out: train/detect       # 输出目录
+  epochs: 50
+  steps: 50               # 每 epoch 的 step 数
+  batch: 16               # 每步的 batch
+  lr: 0.004               # 学习率（AdamW 基准）
+  sched: cosine           # none = 固定 lr；cosine = 按 epoch 退火到 lr × lrf
+  lrf: 0.01               # 余弦退火的终点倍率
+  weight_decay: 0.0005
+  clip_grad: 10.0         # 梯度范数裁剪，0 = 不裁
+  seed: 381               # 随机初始化用的种子（init: random 时生效）
+  # ---- 以下只对目标检测训练有意义 ----
+  optimizer: AdamW
+  momentum: 0.937         # AdamW 的 betas[0]
+  nbs: 64                 # 名义 batch，用来算梯度累积
+  warmup_epochs: 1.0      # 线性预热占多少个 epoch
+  workers: 8              # DataLoader 线程数（合成渲染是 CPU 活，不够就会卡住 GPU）
+  patience: 4             # 以验证点为单位的早停
+  save_period: 5          # 每 N 个 epoch 额外存一份（便于崩溃后续训）
+  amp: false              # Arc 不支持 GradScaler 需要的 fp64
+
+# ---- 验证 ----
+# 在线合成页逐页算分档召回，不用 ultralytics 的 mAP
+eval:
+  every: 1                # 训练中每 N 个 epoch 在验证集上评一次
+  pages: 40               # 每次评多少页
+  conf: 0.8
+  iou: 0.5
+
+# ---- 训练期真实数据测试 ----
+# 训练中额外跑一遍真实测试集；没有标注就跳过。
+real_eval:
+  enable: false
+  testset: data/test      # 网页导出的测试集，标注在 <testset>/cells_gt.json

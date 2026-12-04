@@ -1,0 +1,123 @@
+{
+ "name": "场景4",
+ "base": "base.jpg",
+ "overlay": "overlay.png",
+ "regions": [
+  {
+   "id": 1,
+   "kind": "image",
+   "box": [
+    317,
+    0,
+    949,
+    1080
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "line",
+   "box": [
+    1585,
+    32,
+    227,
+    79
+   ],
+   "color": "#FFFFFF",
+   "glyph_h": 52,
+   "bold": true
+  },
+  {
+   "id": 4,
+   "kind": "digits",
+   "box": [
+    1776,
+    255,
+    93,
+    244
+   ],
+   "color": "#3198FF",
+   "rows": 6,
+   "hi": 120
+  },
+  {
+   "id": 5,
+   "kind": "digits",
+   "box": [
+    2007,
+    249,
+    124,
+    248
+   ],
+   "color": "#3198FF",
+   "rows": 6,
+   "hi": 120
+  },
+  {
+   "id": 6,
+   "kind": "para",
+   "box": [
+    1435,
+    614,
+    698,
+    159
+   ],
+   "color": "#414141",
+   "glyph_h": 20,
+   "line_gap": 18
+  },
+  {
+   "id": 7,
+   "kind": "line",
+   "box": [
+    1520,
+    571,
+    213,
+    33
+   ],
+   "color": "#FFFFFF",
+   "glyph_h": 22,
+   "bold": true
+  },
+  {
+   "id": 8,
+   "kind": "slot",
+   "box": [
+    1347,
+    890,
+    149,
+    151
+   ]
+  },
+  {
+   "id": 9,
+   "kind": "slot",
+   "box": [
+    1542,
+    891,
+    151,
+    150
+   ]
+  },
+  {
+   "id": 10,
+   "kind": "slot",
+   "box": [
+    1737,
+    890,
+    149,
+    151
+   ]
+  },
+  {
+   "id": 11,
+   "kind": "slot",
+   "box": [
+    1932,
+    891,
+    150,
+    150
+   ]
+  }
+ ],
+ "kind": "regions"
+}

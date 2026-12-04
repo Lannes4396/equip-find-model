@@ -1,0 +1,20 @@
+# 文本按 LF 入库，避免 Windows/Linux 混用产生无意义 diff
+* text=auto eol=lf
+
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.yaml text eol=lf
+*.txt  text eol=lf
+
+# 二进制
+*.pt    binary
+*.pth   binary
+*.onnx  binary
+*.bin   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary

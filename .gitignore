@@ -1,0 +1,59 @@
+# ======== 通用：Python ========
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# ======== 通用：权重、导出物、训练输出 ========
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+*.h5
+*.tflite
+*.engine
+*.cache
+*.log
+runs/
+wandb/
+lightning_logs/
+
+# ======== 通用：环境 / 编辑器 / 系统 ========
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ======== 本项目数据 ========
+# 跟踪渲染素材
+data/**
+!data/textures/
+!data/textures/**
+!data/scene/
+!data/scene/**
+# data/real 保留留占位文件
+!data/real/
+data/real/**
+
+# 训练与测试目录
+train/**
+out/**
+
+# 预训练权重与临时文件
+third_party/weights/**
+
+# 占位文件
+!**/.gitkeep
